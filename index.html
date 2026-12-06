@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scrimly</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0e1320;--panel:#161d30;--panel2:#1d2640;--line:#2a3554;--text:#eef1f8;--muted:#9aa5c2;--coral:#ff5a4d;--ice:#5cc8ff;--ok:#4fd18b;--warn:#ffb84d;--display:'Barlow Condensed','Arial Narrow',sans-serif;--body:'Barlow',system-ui,sans-serif;color-scheme:dark}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--body);font-size:16px;line-height:1.5}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;margin:0;letter-spacing:.01em}
+button,input,select{font:inherit}
+:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.top{max-width:1100px;margin:0 auto;padding:40px 16px 8px;display:grid;gap:12px}
+.top h1{font-size:clamp(2.4rem,7vw,4.2rem);font-weight:800;text-transform:uppercase;line-height:.95}
+.top h1 span{color:var(--coral)}
+.top p{margin:0;color:var(--muted);max-width:60ch}
+.me{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;font-size:.95rem;color:var(--muted)}
+.me b{color:var(--text)}
+.note{background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--warn);padding:8px 12px;border-radius:6px;font-size:.88rem;color:var(--muted)}
+</style>
+<header class="top">
+  <h1>Scrim<span>ly</span></h1>
+  <p>Choisis un tournoi ou un scrim, réserve ta place en 20 secondes. Tu peux te désinscrire à tout moment.</p>
+  <div class="me" id="me" aria-live="polite"></div>
+  <div class="note" id="sync-note" hidden></div>
+  <div><button type="button" class="btn ghost" id="admin-btn">Menu admin</button></div>
+</header>
+
+<style>
+.bar{max-width:1100px;margin:0 auto;padding:16px;display:flex;gap:8px;flex-wrap:wrap;position:sticky;top:0;background:linear-gradient(var(--bg) 80%,transparent);z-index:5}
+.tab{background:var(--panel);color:var(--muted);border:1px solid var(--line);padding:8px 16px;border-radius:999px;cursor:pointer;font-weight:600;transition:.15s}
+.tab:hover{color:var(--text);border-color:var(--muted)}
+.tab[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+.tab .n{opacity:.6;margin-left:6px;font-variant-numeric:tabular-nums}
+.grid{max-width:1100px;margin:0 auto;padding:0 16px 48px;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--c);border-radius:10px;padding:16px;display:grid;gap:12px;align-content:start;min-width:0}
+.card.t{--c:var(--coral)} .card.p{--c:var(--ice)}
+.kind{font-family:var(--display);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.85rem;color:var(--c)}
+.card h2{font-size:1.7rem;font-weight:700;line-height:1.05}
+.meta{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:.92rem}
+.meta dt{color:var(--muted)} .meta dd{margin:0;min-width:0;overflow-wrap:anywhere}
+.slots{display:grid;gap:4px;font-size:.85rem;color:var(--muted)}
+.slots .bar2{height:6px;background:var(--panel2);border-radius:3px;overflow:hidden}
+.slots .bar2 i{display:block;height:100%;background:var(--c);width:0;transition:width .3s}
+.slots b{color:var(--text);font-variant-numeric:tabular-nums}
+.actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{background:var(--c,var(--coral));color:#0e1320;border:0;border-radius:6px;padding:10px 16px;font-weight:700;cursor:pointer}
+.btn:hover{filter:brightness(1.1)}
+.btn:disabled{background:var(--panel2);color:var(--muted);cursor:not-allowed;filter:none}
+.btn.ghost{background:transparent;color:var(--text);border:1px solid var(--line)}
+.btn.ghost:hover{border-color:var(--muted)}
+.badge{font-size:.8rem;font-weight:600;padding:2px 8px;border-radius:4px;background:var(--panel2)}
+.badge.ok{color:var(--ok)} .badge.full{color:var(--warn)}
+.reg{border-top:1px solid var(--line);padding-top:10px;font-size:.9rem;display:grid;gap:6px}
+.reghd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.reghd strong{font-family:var(--display);font-size:1.05rem;letter-spacing:.04em;text-transform:uppercase}
+.reg ol{margin:0;padding-left:22px;display:grid;gap:4px}
+.reg li{overflow-wrap:anywhere}
+.reg li::marker{color:var(--muted);font-variant-numeric:tabular-nums}
+.reg .nm{font-weight:600}
+.reg .ct{color:var(--muted);margin-left:8px}
+.reg .none{margin:0;color:var(--muted)}
+.del.sm{padding:1px 8px;margin-left:8px;font-size:.78rem}
+.empty{grid-column:1/-1;color:var(--muted);padding:24px;text-align:center;border:1px dashed var(--line);border-radius:10px}
+</style>
+<nav class="bar" id="tabs" aria-label="Filtrer les événements"></nav>
+<main class="grid" id="grid"></main>
+
+<style>
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:12px;padding:0;width:min(440px,calc(100% - 32px))}
+dialog::backdrop{background:rgba(5,8,16,.7)}
+.dlg{padding:20px;display:grid;gap:14px}
+.dlg h3{font-size:1.7rem}
+.dlg label{display:grid;gap:4px;font-size:.88rem;color:var(--muted);font-weight:500}
+.dlg input{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.dlg input:focus{border-color:var(--ice)}
+.err{color:var(--coral);font-size:.88rem;min-height:1.3em;margin:0}
+.row{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.adm{border-top:1px solid var(--line);padding-top:12px;display:grid;gap:10px}
+.adm .two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.adm select,.dlg select{background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:6px;padding:10px 12px}
+.adm .chk{display:flex;gap:8px;align-items:center;flex-direction:row}
+.adm .chk input{width:auto}
+.del{background:transparent;border:1px solid var(--coral);color:var(--coral);border-radius:6px;padding:6px 10px;cursor:pointer;font-weight:600}
+dialog.wide{width:min(560px,calc(100% - 32px))}
+dialog form{max-height:85vh;overflow-y:auto}
+@media (max-width:480px){.adm .two{grid-template-columns:1fr}}
+</style>
+<dialog id="dlg" aria-labelledby="dlg-title">
+  <form class="dlg" id="form" method="dialog">
+    <h3 id="dlg-title"></h3>
+    <label for="f-pseudo">Pseudo en jeu<input id="f-pseudo" required maxlength="24" autocomplete="nickname"></label>
+    <label for="f-team" id="l-team">Nom d'équipe<input id="f-team" maxlength="28"></label>
+    <label for="f-contact">Discord (visible dans la liste des inscrits)<input id="f-contact" required maxlength="60"></label>
+    <p class="err" id="err" role="alert"></p>
+    <div class="row">
+      <button type="button" class="btn ghost" id="cancel">Annuler</button>
+      <button type="submit" class="btn" id="ok">Confirmer l'inscription</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="adlg" class="wide" aria-labelledby="adlg-title">
+  <form class="dlg" id="aform" method="dialog">
+    <h3 id="adlg-title">Menu admin</h3>
+    <div id="a-login" class="adm" style="border:0;padding:0">
+      <label for="a-code">Code admin<input id="a-code" type="password" autocomplete="off"></label>
+      <p class="err" id="a-err" role="alert"></p>
+      <div class="row"><button type="button" class="btn ghost" id="a-close1">Fermer</button><button type="button" class="btn" id="a-go">Entrer</button></div>
+    </div>
+    <div id="a-panel" class="adm" hidden style="border:0;padding:0">
+      <div class="two">
+        <label for="n-kind">Type<select id="n-kind"><option value="p">Scrim</option><option value="t">Tournoi</option></select></label>
+        <label for="n-game">Jeu<input id="n-game" maxlength="40"></label>
+      </div>
+      <label for="n-title">Titre<input id="n-title" maxlength="50"></label>
+      <label for="n-format">Format<input id="n-format" maxlength="70" placeholder="5 contre 5, 3 maps"></label>
+      <div class="two">
+        <label for="n-date">Date et heure<input id="n-date" type="datetime-local"></label>
+        <label for="n-slots">Nombre de places<input id="n-slots" type="number" min="2" max="512" value="16"></label>
+      </div>
+      <div class="two">
+        <label for="n-price">Prix<input id="n-price" maxlength="30" value="Gratuit"></label>
+        <label for="n-lot">Infos ou lot<input id="n-lot" maxlength="70"></label>
+      </div>
+      <label class="chk" for="n-team"><input id="n-team" type="checkbox"> Inscription par équipe</label>
+      <p class="err" id="n-err" role="alert"></p>
+      <div class="row"><button type="button" class="btn" id="n-add">Ajouter l'événement</button></div>
+      <div class="row"><button type="button" class="btn ghost" id="a-logout">Quitter le mode admin</button><button type="button" class="btn ghost" id="a-close2">Fermer</button></div>
+    </div>
+  </form>
+</dialog>
+
+<script>
+var KIND={t:"Tournoi",p:"Scrim"};
+var state={events:[],admin:false,filter:"all",mine:{},profile:{pseudo:"",contact:""},pending:null};
+var LS="scrimly-mine-v1",LSE="scrimly-events-v1",ADMIN_HASH="92a5f4a5abfb0b9eb5f8a0a7dd0dc142601bdbf4b37079189bb9134477b2411b";
+var $=function(id){return document.getElementById(id)};
+function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+
+function load(){
+  try{state.events=JSON.parse(localStorage.getItem(LSE)||"[]")||[]}catch(e){}
+  try{var r=JSON.parse(localStorage.getItem(LS)||"null");if(r){state.mine=r.mine||{};state.profile=r.profile||state.profile}}catch(e){}
+}
+function saveLocal(){try{localStorage.setItem(LS,JSON.stringify({mine:state.mine,profile:state.profile}))}catch(e){}}
+function saveEvents(){try{localStorage.setItem(LSE,JSON.stringify(state.events))}catch(e){}}
+
+function entriesFor(evId){
+  var out=[];
+  if(state.mine[evId])out.push(state.mine[evId]);
+  return out;
+}
+function fmtDate(s){
+  var d=new Date(s);
+  return d.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long"})+" à "+d.toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"}).replace(":","h");
+}
+
+function renderTabs(){
+  var nav=$("tabs");nav.textContent="";
+  [["all","Tout"],["t","Tournois"],["p","Scrims"]].forEach(function(x){
+    var n=state.events.filter(function(e){return x[0]==="all"||e.kind===x[0]}).length;
+    var b=el("button","tab",x[1]);b.type="button";b.setAttribute("aria-pressed",String(state.filter===x[0]));
+    b.appendChild(el("span","n",String(n)));
+    b.onclick=function(){state.filter=x[0];renderTabs();renderGrid()};
+    nav.appendChild(b);
+  });
+}
+
+function renderMe(){
+  var n=Object.keys(state.mine).length,m=$("me");m.textContent="";
+  if(state.profile.pseudo){var s=el("span");s.appendChild(document.createTextNode("Connecté en tant que "));s.appendChild(el("b",null,state.profile.pseudo));m.appendChild(s)}
+  m.appendChild(el("span",null,n===0?"Aucune inscription pour l'instant":n+" inscription"+(n>1?"s":"")+" à ton nom"));
+}
+
+function renderGrid(){
+  var g=$("grid");g.textContent="";
+  var list=state.events.filter(function(e){return state.filter==="all"||e.kind===state.filter}).sort(function(a,b){return a.date<b.date?-1:1});
+  if(!list.length){g.appendChild(el("div","empty","Aucun événement pour le moment. Ajoute-en depuis le menu admin."));return}
+  list.forEach(function(ev){
+    var entries=entriesFor(ev.id),taken=entries.length,mine=!!state.mine[ev.id],full=taken>=ev.slots&&!mine;
+    var past=new Date(ev.date)<new Date();
+    var c=el("article","card "+ev.kind);
+    c.appendChild(el("div","kind",KIND[ev.kind]));
+    c.appendChild(el("h2",null,ev.title));
+    var dl=el("dl","meta");
+    [["Jeu",ev.game],["Format",ev.format],["Quand",fmtDate(ev.date)],["Prix",ev.price],["À savoir",ev.lot]].forEach(function(r){dl.appendChild(el("dt",null,r[0]));dl.appendChild(el("dd",null,r[1]))});
+    c.appendChild(dl);
+    var sl=el("div","slots");
+    var line=el("span");var b=el("b",null,taken+" / "+ev.slots);line.appendChild(b);line.appendChild(document.createTextNode(ev.team?" équipes inscrites":" joueurs inscrits"));
+    sl.appendChild(line);
+    var bar=el("div","bar2");var i=el("i");i.style.width=Math.min(100,Math.round(taken/ev.slots*100))+"%";bar.appendChild(i);sl.appendChild(bar);
+    c.appendChild(sl);
+    var act=el("div","actions");
+    if(mine){
+      act.appendChild(el("span","badge ok","Tu es inscrit"));
+      var u=el("button","btn ghost","Se désinscrire");u.type="button";u.onclick=function(){unregister(ev)};act.appendChild(u);
+    }else{
+      var r=el("button","btn",past?"Terminé":full?"Complet":"S'inscrire");r.type="button";r.disabled=past||full;
+      r.onclick=function(){openDlg(ev)};act.appendChild(r);
+      if(full)act.appendChild(el("span","badge full","Plus de place"));
+    }
+    if(state.admin){var dx=el("button","del","Supprimer cet événement");dx.type="button";dx.onclick=function(){if(dx.dataset.s!=="1"){dx.dataset.s="1";dx.textContent="Confirmer la suppression";return}delEvent(ev)};act.appendChild(dx)}
+    c.appendChild(act);
+    var lst=el("div","reg");
+    var hd=el("div","reghd");hd.appendChild(el("strong",null,"Liste d'inscription"));
+    if(state.admin&&entries.length){var cp=el("button","del cp","Copier la liste");cp.type="button";cp.onclick=function(){copyList(ev,entries,cp)};hd.appendChild(cp)}
+    lst.appendChild(hd);
+    if(!entries.length){lst.appendChild(el("p","none","Personne n'est inscrit pour l'instant."))}
+    else{
+      var ol=el("ol");
+      entries.forEach(function(x){
+        var li=el("li");
+        li.appendChild(el("span","nm",x.team?x.team+" ("+x.pseudo+")":x.pseudo));
+        if(x.contact)li.appendChild(el("span","ct",x.contact));
+        ol.appendChild(li);
+      });
+      lst.appendChild(ol);
+    }
+    c.appendChild(lst);
+    g.appendChild(c);
+  });
+}
+
+function openDlg(ev){
+  state.pending=ev;
+  $("dlg-title").textContent=ev.title;
+  $("f-pseudo").value=state.profile.pseudo||"";
+  $("f-contact").value=state.profile.contact||"";
+  $("f-team").value="";
+  $("l-team").hidden=!ev.team;$("f-team").required=!!ev.team;
+  $("err").textContent="";
+  $("dlg").showModal();
+}
+
+$("form").addEventListener("submit",function(e){
+  e.preventDefault();
+  var ev=state.pending;if(!ev)return;
+  var pseudo=$("f-pseudo").value.trim(),contact=$("f-contact").value.trim(),team=ev.team?$("f-team").value.trim():"";
+  if(!pseudo||!contact||(ev.team&&!team)){$("err").textContent="Remplis tous les champs pour confirmer.";return}
+  if(entriesFor(ev.id).length>=ev.slots){$("err").textContent="Dernière place prise. Cet événement est complet.";return}
+  state.profile={pseudo:pseudo,contact:contact};
+  state.mine[ev.id]={pseudo:pseudo,team:team,contact:contact,at:new Date().toISOString()};
+  $("dlg").close();saveLocal();renderMe();renderGrid();
+});
+$("cancel").onclick=function(){$("dlg").close()};
+
+function unregister(ev){
+  delete state.mine[ev.id];saveLocal();renderMe();renderGrid();
+}
+
+function sha(t){return crypto.subtle.digest("SHA-256",new TextEncoder().encode(t)).then(function(b){return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")})}
+function showAdmin(on){state.admin=on;$("a-login").hidden=on;$("a-panel").hidden=!on;renderGrid()}
+$("admin-btn").onclick=function(){$("a-err").textContent="";$("a-code").value="";showAdmin(state.admin);$("adlg").showModal()};
+["a-close1","a-close2"].forEach(function(i){$(i).onclick=function(){$("adlg").close()}});
+$("a-logout").onclick=function(){showAdmin(false);$("adlg").close()};
+$("a-go").onclick=function(){
+  sha($("a-code").value.trim()).then(function(h){
+    if(h===ADMIN_HASH){showAdmin(true)}else{$("a-err").textContent="Code incorrect."}
+  }).catch(function(){$("a-err").textContent="Vérification impossible sur ce navigateur."});
+};
+$("a-code").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();$("a-go").click()}});
+
+$("n-add").onclick=function(){
+  var ev={id:"e"+Date.now().toString(36),kind:$("n-kind").value,title:$("n-title").value.trim(),game:$("n-game").value.trim(),format:$("n-format").value.trim(),date:$("n-date").value,slots:parseInt($("n-slots").value,10)||0,team:$("n-team").checked,price:$("n-price").value.trim()||"Gratuit",lot:$("n-lot").value.trim()||"Aucune info"};
+  if(!ev.title||!ev.game||!ev.format||!ev.date||ev.slots<2){$("n-err").textContent="Remplis le titre, le jeu, le format, la date et au moins 2 places.";return}
+  state.events.push(ev);saveEvents();
+  ["n-title","n-game","n-format","n-lot"].forEach(function(i){$(i).value=""});
+  $("n-err").textContent="Événement ajouté.";
+  renderTabs();renderGrid();
+};
+function copyList(ev,entries,btn){
+  var t=ev.title+" ("+entries.length+"/"+ev.slots+")\n"+entries.map(function(x,i){return (i+1)+". "+(x.team?x.team+" ("+x.pseudo+")":x.pseudo)+(x.contact?" - "+x.contact:"")}).join("\n");
+  try{navigator.clipboard.writeText(t).then(function(){btn.textContent="Copié"}).catch(function(){btn.textContent="Copie refusée"})}catch(e){btn.textContent="Copie refusée"}
+}
+function delEvent(ev){
+  state.events=state.events.filter(function(x){return x.id!==ev.id});
+  saveEvents();renderTabs();renderGrid();
+}
+
+var note=$("sync-note");
+note.hidden=false;
+note.textContent="Version autonome : les inscriptions et les événements restent sur cet appareil et ne sont pas partagés entre joueurs.";
+load();renderTabs();renderMe();renderGrid();
+</script>
+</body>
+</html>
